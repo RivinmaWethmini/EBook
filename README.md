@@ -117,7 +117,7 @@ All variables and their defaults are documented in `server/.env.example`.
 npm run seed --prefix server
 ```
 
-Seeds 24 books and streams their cover images from `server/src/scripts/demo-covers/` into GridFS. Safe to re-run — it won't duplicate books or orphan files.
+Seeds 24 books and streams their generated placeholder cover images from `server/src/scripts/demo-covers/` into GridFS. If the cover files are missing, the seeder generates them automatically. Safe to re-run — it won't duplicate books or orphan files.
 
 ### 5. Start the application
 
@@ -229,6 +229,6 @@ To run server tests against an existing replica set, set `TEST_MONGODB_URI` befo
 - Mock checkout only — no real payment processing or book-return workflow.
 - Checkout requires a MongoDB replica set; standalone `mongod` without `--replSet` will reject transactions.
 
-## Book Cover Attribution
+## Book Cover Images
 
-The 24 low-resolution cover thumbnails in `server/src/scripts/demo-covers/` were retrieved from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers) for non-commercial educational demonstration only. Cover artwork remains the copyright of the respective publishers and rights holders. For any other use, replace these assets with licensed artwork via the admin cover upload endpoint.
+The 24 cover images in `server/src/scripts/demo-covers/` are original geometric placeholder graphics generated programmatically by `server/src/scripts/generateDemoCovers.js`. They are not publisher cover artwork and contain no copyrighted material. To use real cover art, upload replacements through the admin cover endpoint (`POST /api/admin/books/:id/cover`).
