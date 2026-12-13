@@ -342,10 +342,10 @@ test('2. Catalog & GridFS: repeatable seed (24 books), cover streaming, invalid 
     .attach('cover', bigBuffer, { filename: 'huge.png', contentType: 'image/png' });
   assert.equal(bigRes.status, 413);
 
-  // Valid JPEG cover upload replaces existing GridFS cover without leaving orphans
+  // Valid PNG cover upload replaces existing GridFS cover without leaving orphans
   const validCoverPath = path.join(
     __dirname,
-    '../src/scripts/demo-covers/effective-java.jpg'
+    '../src/scripts/demo-covers/effective-java.png'
   );
   const validUpload = await request(app)
     .post(`/api/admin/books/${sampleBook.id}/cover`)
