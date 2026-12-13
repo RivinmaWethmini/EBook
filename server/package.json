@@ -1,0 +1,28 @@
+{
+  "name": "booklane-server",
+  "version": "1.0.0",
+  "description": "Backend REST API for Booklane - MERN Library & Book Rental Management System",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/scripts/seedBooks.js",
+    "test": "node --test --test-concurrency=1 tests"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.4",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.6"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
