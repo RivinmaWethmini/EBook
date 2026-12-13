@@ -28,7 +28,9 @@ Users can browse a catalog of 24 books, register and log in, manage a rental car
 
 - **Node.js >= 20.19** (required by Mongoose 9)
 - **MongoDB 6+** running as a replica set, or a MongoDB Atlas cluster
+- **MongoDB Shell (mongosh)** — needed to initialize the local replica set
 - **Git**
+- **GitHub repository access** — this is a private repository; request access from the owner if needed
 
 ### 1. Clone and install
 
@@ -137,11 +139,11 @@ Health check: `GET http://localhost:5000/api/health` returns `{ "success": true,
 
 | Mode | What it does | How to test |
 | --- | --- | --- |
-| `json` (default) | Builds the full email payload locally using Nodemailer's JSON transport. No email is sent anywhere. | Check the server console output after checkout. |
-| `ethereal` | Provisions a disposable [Ethereal](https://ethereal.email) test inbox automatically. | The checkout response includes a preview URL — open it in a browser to see the rendered email. |
+| `json` (default) | Generates the full email payload locally using Nodemailer's JSON transport. **No email is actually sent** — the payload is logged to the server console for inspection. | Check the server console output after checkout. Useful for verifying email content and structure without any network calls. |
+| `ethereal` (recommended for reviewers) | Provisions a disposable [Ethereal](https://ethereal.email) test inbox automatically. A real email is sent to this temporary inbox. | The checkout response includes a preview URL — open it in a browser to see the fully rendered confirmation email. No personal email account needed. |
 | `smtp` | Sends a real email via the configured SMTP server. | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` in `server/.env`. |
 
-A reviewer can test email without configuring a personal account: leave `EMAIL_MODE=json` (default) or set it to `ethereal`.
+To verify the confirmation email end-to-end, set `EMAIL_MODE=ethereal` in `server/.env` — it requires no signup or credentials and provides a clickable link to view the rendered email in a browser. The default `json` mode is useful during development but only logs the email payload to the console; it does not deliver an email.
 
 ## API Endpoints
 
