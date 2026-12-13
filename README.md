@@ -1,38 +1,34 @@
 # Booklane
 
-A library and book rental management system built with MongoDB, Express.js, React and Node.js.
+Library and book rental management system built with the MERN stack (MongoDB, Express, React, Node.js).
 
-Users can browse a catalog of 24 books, register and log in, manage a rental cart (including as a guest), and check out with stock-safe transactions and email confirmation.
+Users can browse books, register/login, add books to a cart (even without logging in), and go through a checkout process that decrements stock and sends a confirmation email.
 
-## Features
+## What's in the app
 
-1. **User Accounts & Authentication** — Register, log in and log out. Passwords hashed with bcrypt. JWT stored in an HttpOnly cookie with double-submit CSRF protection.
-2. **Book Catalog with GridFS Covers** — 24 seeded books across four categories (Fiction, Non-Fiction, Academic, Comics) and three formats (Hardcover, Paperback, E-Book). Cover images stored in MongoDB GridFS, not as external URLs.
-3. **Search, Filters & Pagination** — Search by title, author or description. Filter by category, format and availability. Filters combine using `$elemMatch`. Paginated results (`?page=1&limit=10`).
-4. **Rental Cart** — Add books with a selected format, update quantities, remove items. Guest cart persists in localStorage and merges into the authenticated cart on login, adjusting for stock.
-5. **Checkout & Rental Orders** — Flat rental fee per copy (LKR 150.00), 14-day due date. MongoDB replica-set transaction with atomic stock decrements and idempotency-key protection.
-6. **Rental Confirmation Email** — Sent after checkout via Nodemailer. Includes book titles, formats, quantities, total fee, order ID, rental date and due date.
+1. **Registration & login** with bcrypt password hashing and JWT auth (HttpOnly cookie + CSRF protection)
+2. **Book catalog** with 24 seeded books across Fiction, Non-Fiction, Academic and Comics categories, in Hardcover/Paperback/E-Book formats. Cover images are stored in MongoDB GridFS.
+3. **Search and filtering** by title/author/description, category, format and availability. Filters work together and results are paginated.
+4. **Rental cart** that works for guests (localStorage) and logged-in users (MongoDB). Guest cart merges into the user's cart on login with stock adjustments.
+5. **Checkout** with a flat rental fee (LKR 150 per copy), 14-day due date, and MongoDB transactions to safely decrement stock. Idempotency key prevents duplicate orders.
+6. **Confirmation email** via Nodemailer after checkout, with rental summary, order ID and due date.
 
-## Tech Stack
+## Tech stack
 
-| Layer | Technologies |
-| --- | --- |
-| Frontend | React 18, Vite 6, React Router v7, Axios, plain CSS |
-| Backend | Node.js, Express 4, Mongoose 9, Multer 2, Nodemailer 10, bcrypt, jsonwebtoken, Helmet |
-| Database | MongoDB with GridFS and replica-set transactions |
-| Testing | Node.js built-in test runner (`node:test`) and Supertest |
+- **Frontend:** React 18, Vite 6, React Router v7, Axios, CSS
+- **Backend:** Node.js, Express 4, Mongoose 9, Multer 2, Nodemailer 10, bcrypt, jsonwebtoken, Helmet
+- **Database:** MongoDB with GridFS for cover images, replica set for transactions
+- **Tests:** Node built-in test runner + Supertest
 
-## Getting Started
+## Setup
 
-### Prerequisites
+### What you need
 
-- **Node.js >= 20.19** (required by Mongoose 9)
-- **MongoDB 6+** running as a replica set, or a MongoDB Atlas cluster
-- **MongoDB Shell (mongosh)** — needed to initialize the local replica set
-- **Git**
-- **GitHub repository access** — this is a private repository; request access from the owner if needed
+- Node.js 20.19+ (Mongoose 9 requires this)
+- MongoDB 6+ as a replica set, or MongoDB Atlas
+- mongosh (to initialize the replica set)
 
-### 1. Clone and install
+### Clone and install
 
 ```bash
 git clone https://github.com/RivinmaWethmini/EBook.git
@@ -41,16 +37,14 @@ npm ci --prefix server
 npm ci --prefix client
 ```
 
-### 2. Set up MongoDB replica set
+### MongoDB replica set
 
-Checkout uses multi-document transactions, which require a replica set even for local development.
+The checkout flow uses transactions, which need a replica set. Even locally, you can't use a standalone `mongod` for this.
 
-**Option A — Local single-node replica set:**
-
-Start `mongod` with `--replSet rs0`:
+**Local setup:**
 
 ```bash
-# Windows (PowerShell)
+# Windows PowerShell
 mkdir C:\data\reading-room-rs0 -Force
 & "C:\Program Files\MongoDB\Server\8.3\bin\mongod.exe" --dbpath C:\data\reading-room-rs0 --port 27017 --bind_ip 127.0.0.1 --replSet rs0
 
@@ -59,140 +53,127 @@ mkdir -p ~/data/reading-room-rs0
 mongod --dbpath ~/data/reading-room-rs0 --port 27017 --bind_ip 127.0.0.1 --replSet rs0
 ```
 
-Then initialize the replica set once:
+Initialize once:
 
 ```bash
 mongosh --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })'
 ```
 
-If port 27017 is already occupied (e.g. by a standalone MongoDB Windows service), use port 27018 instead — pass `--port 27018` to `mongod`, initialize with `127.0.0.1:27018`, and update `MONGODB_URI` accordingly.
+If 27017 is taken (e.g. by a MongoDB Windows service), use `--port 27018` and update `MONGODB_URI` in your `.env`.
 
-**Option B — MongoDB Atlas:**
+**Atlas:** Just paste your SRV connection string into `MONGODB_URI`. Atlas clusters are already replica sets.
 
-Atlas clusters are replica sets by default. Paste your SRV connection string into `MONGODB_URI`.
-
-### 3. Configure environment variables
+### Environment variables
 
 ```bash
-# macOS / Linux
 cp server/.env.example server/.env
 cp client/.env.example client/.env
-
-# Windows (PowerShell)
-Copy-Item server\.env.example server\.env
-Copy-Item client\.env.example client\.env
 ```
 
-Generate a JWT secret and add it to `server/.env`:
+On Windows: `Copy-Item server\.env.example server\.env` (same for client).
+
+Generate a JWT secret:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-**Server environment variables** (`server/.env`):
+Paste it into `JWT_SECRET` in `server/.env`. The main variables:
 
-| Variable | Description | Default |
+| Variable | What it's for | Default |
 | --- | --- | --- |
-| `MONGODB_URI` | MongoDB replica-set connection string | `mongodb://127.0.0.1:27017/reading_room?replicaSet=rs0` |
-| `JWT_SECRET` | Signing key for JWTs (>= 32 chars in production) | *(required)* |
-| `PORT` | Backend HTTP port | `5000` |
-| `CLIENT_ORIGIN` | Allowed CORS origin | `http://localhost:5173` |
-| `EMAIL_MODE` | `json`, `ethereal` or `smtp` (see below) | `json` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | SMTP credentials when `EMAIL_MODE=smtp` | *(empty)* |
-| `RENTAL_FEE_MINOR` | Fee per copy in minor units (15000 = LKR 150.00) | `15000` |
-| `RENTAL_PERIOD_DAYS` | Rental duration | `14` |
-| `BCRYPT_ROUNDS` | bcrypt work factor | `12` |
+| `MONGODB_URI` | Database connection string | `mongodb://127.0.0.1:27017/reading_room?replicaSet=rs0` |
+| `JWT_SECRET` | Signs auth tokens (32+ chars in prod) | needs to be set |
+| `PORT` | Backend port | `5000` |
+| `CLIENT_ORIGIN` | Frontend URL for CORS | `http://localhost:5173` |
+| `EMAIL_MODE` | `json`, `ethereal` or `smtp` | `json` |
+| `RENTAL_FEE_MINOR` | Fee per copy in minor units (15000 = LKR 150) | `15000` |
+| `RENTAL_PERIOD_DAYS` | How many days per rental | `14` |
 
-All variables and their defaults are documented in `server/.env.example`.
+See `server/.env.example` for the full list. The client just needs `VITE_API_BASE_URL=/api` (already in the example).
 
-**Client environment variables** (`client/.env`):
-
-| Variable | Default |
-| --- | --- |
-| `VITE_API_BASE_URL` | `/api` |
-
-### 4. Seed the database
+### Seed the books
 
 ```bash
 npm run seed --prefix server
 ```
 
-Seeds 24 books and streams their generated placeholder cover images from `server/src/scripts/demo-covers/` into GridFS. If the cover files are missing, the seeder generates them automatically. Safe to re-run — it won't duplicate books or orphan files.
+This adds the 24 books and their cover images into MongoDB/GridFS. You can run it again safely.
 
-### 5. Start the application
-
-Run in two terminals:
+### Run it
 
 ```bash
-# Backend (http://localhost:5000)
+# Terminal 1 - backend
 npm run dev --prefix server
 
-# Frontend (http://localhost:5173)
+# Terminal 2 - frontend
 npm run dev --prefix client
 ```
 
-Open **http://localhost:5173** in a browser. Vite proxies `/api` requests to the backend.
+Open http://localhost:5173. Vite proxies API calls to the backend at port 5000.
 
-Health check: `GET http://localhost:5000/api/health` returns `{ "success": true, "data": { "status": "ok" } }`.
+Health check: `GET http://localhost:5000/api/health`
 
-### Email configuration
+### Testing the confirmation email
 
-| Mode | What it does | How to test |
-| --- | --- | --- |
-| `json` (default) | Generates the full email payload locally using Nodemailer's JSON transport. **No email is actually sent** — the payload is logged to the server console for inspection. | Check the server console output after checkout. Useful for verifying email content and structure without any network calls. |
-| `ethereal` (recommended for reviewers) | Provisions a disposable [Ethereal](https://ethereal.email) test inbox automatically. A real email is sent to this temporary inbox. | The checkout response includes a preview URL — open it in a browser to see the fully rendered confirmation email. No personal email account needed. |
-| `smtp` | Sends a real email via the configured SMTP server. | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` in `server/.env`. |
+The app supports three email modes:
 
-To verify the confirmation email end-to-end, set `EMAIL_MODE=ethereal` in `server/.env` — it requires no signup or credentials and provides a clickable link to view the rendered email in a browser. The default `json` mode is useful during development but only logs the email payload to the console; it does not deliver an email.
+- **`json` (default)** logs the email payload to the console. Nothing actually gets sent, but you can see what the email would contain.
+- **`ethereal`** creates a temporary test inbox automatically. After checkout you get a URL to view the actual rendered email in a browser. No real email account needed. This is the best way to test it.
+- **`smtp`** sends real emails. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` in the `.env`.
 
-## API Endpoints
+To try it: set `EMAIL_MODE=ethereal`, do a checkout, and click the preview link.
 
-All responses follow `{ success, message?, data? }` or `{ success: false, code, message, details? }`.
+## API endpoints
 
-| Method | Endpoint | Auth | Description |
+Responses use `{ success, data }` or `{ success: false, code, message }`.
+
+| Method | Endpoint | Auth | What it does |
 | --- | --- | --- | --- |
-| `GET` | `/api/auth/csrf-token` | Public | Issues CSRF token |
-| `POST` | `/api/auth/register` | Public (rate-limited) | Register, sets JWT + CSRF cookies |
-| `POST` | `/api/auth/login` | Public (rate-limited) | Login with generic failure message |
-| `POST` | `/api/auth/logout` | CSRF | Clears cookies |
-| `GET` | `/api/auth/me` | Authenticated | Current user profile |
-| `GET` | `/api/books` | Public | Paginated catalog with `search`, `category`, `format`, `availability` |
-| `GET` | `/api/books/:id` | Public | Book details |
-| `GET` | `/api/books/:id/cover` | Public | Streams cover image from GridFS |
-| `POST` | `/api/admin/books` | Admin + CSRF | Create book |
-| `POST` | `/api/admin/books/:id/cover` | Admin + CSRF | Upload cover (multipart `cover` field) |
-| `GET` | `/api/cart` | Authenticated | Cart with server-calculated totals |
-| `POST` | `/api/cart/items` | Authenticated + CSRF | Add item with stock check |
-| `PATCH` | `/api/cart/items/:itemId` | Authenticated + CSRF | Update quantity or format |
-| `DELETE` | `/api/cart/items/:itemId` | Authenticated + CSRF | Remove item |
-| `POST` | `/api/cart/merge` | Authenticated + CSRF | Merge guest cart, returns stock adjustment notices |
-| `POST` | `/api/rentals/checkout` | Authenticated + CSRF + `Idempotency-Key` | Atomic checkout with stock decrement and email |
-| `GET` | `/api/rentals` | Authenticated | Rental history |
-| `GET` | `/api/rentals/:id` | Authenticated | Single order receipt |
+| GET | `/api/auth/csrf-token` | — | Get CSRF token |
+| POST | `/api/auth/register` | rate-limited | Create account |
+| POST | `/api/auth/login` | rate-limited | Log in |
+| POST | `/api/auth/logout` | CSRF | Log out |
+| GET | `/api/auth/me` | auth | Get current user |
+| GET | `/api/books` | — | List books (search, filter, paginate) |
+| GET | `/api/books/:id` | — | Single book |
+| GET | `/api/books/:id/cover` | — | Cover image from GridFS |
+| POST | `/api/admin/books` | admin | Add a book |
+| POST | `/api/admin/books/:id/cover` | admin | Upload cover image |
+| GET | `/api/cart` | auth | Get cart |
+| POST | `/api/cart/items` | auth + CSRF | Add to cart |
+| PATCH | `/api/cart/items/:itemId` | auth + CSRF | Update quantity/format |
+| DELETE | `/api/cart/items/:itemId` | auth + CSRF | Remove from cart |
+| POST | `/api/cart/merge` | auth + CSRF | Merge guest cart |
+| POST | `/api/rentals/checkout` | auth + CSRF + idempotency key | Checkout |
+| GET | `/api/rentals` | auth | Rental history |
+| GET | `/api/rentals/:id` | auth | Single order |
 
-## Database Models
+## Database
 
-- **User** — `name`, `email` (unique), `passwordHash` (excluded from queries), `role` (`member` | `admin`).
-- **Book** — `title`, `author`, `description`, `category`, `formats: [{ format, availableCopies }]`, `coverImageId` (GridFS ref), `rentalFeeMinor`.
-- **Cart** — `user` (1:1), `items: [{ book, format, quantity }]`.
-- **RentalOrder** — `orderNumber`, `user`, `idempotencyKey`, `items` (with title/author snapshots), `totalFeeMinor`, `dueDate`, `emailStatus`.
-- **GridFS bucket** (`bookCovers`) — stores validated cover image binaries.
+Four models + GridFS:
 
-## Architecture
+- **User** — name, email (unique), passwordHash (never returned in queries), role
+- **Book** — title, author, description, category, formats array with per-format stock, coverImageId pointing to GridFS
+- **Cart** — one per user, with items (book ref, format, quantity)
+- **RentalOrder** — order number, user, items with title snapshots, total fee, due date, email status. Has a unique compound index on user + idempotency key.
+- **GridFS** (`bookCovers` bucket) for cover image storage
 
-Backend follows MVC + service layer: Routes → Middleware → Validators → Controllers → Services → Models.
+## How the backend is organized
 
-Services: `CoverImageService` (GridFS upload/download, magic-byte validation), `CartService` (CRUD, merge), `RentalService` (transactional checkout, history), `EmailService` (Nodemailer).
+Standard MVC with a service layer: routes → middleware → validators → controllers → services → models.
+
+The services handle the main logic: `CoverImageService` for GridFS uploads with magic-byte validation, `CartService` for cart operations and guest merge, `RentalService` for transactional checkout, and `EmailService` for Nodemailer.
 
 ## Tests
 
 ```bash
-npm test --prefix server    # 7 suites (spawns a temporary replica set automatically)
+npm test --prefix server    # 7 test suites, starts its own MongoDB
 npm test --prefix client    # 1 suite
-npm run build --prefix client  # production build
+npm run build --prefix client
 ```
 
-Server test results (7/7 pass):
+All passing:
 
 ```
 ok 1 - Authentication: register, duplicate email, login, validation, JWT, CSRF, logout
@@ -204,31 +185,31 @@ ok 6 - escapeRegex and formatMinorCurrency
 ok 7 - auth rate limiter returns 429
 ```
 
-To run server tests against an existing replica set, set `TEST_MONGODB_URI` before running.
+You can also point tests at your own replica set with `TEST_MONGODB_URI`.
 
-## Security
+## Security notes
 
-- Passwords: bcrypt with configurable cost factor; hash excluded from all queries and JSON serialization.
-- CSRF: double-submit cookie verified with `crypto.timingSafeEqual`.
-- Input safety: recursive NoSQL injection sanitization, ObjectId validation, escaped regex, 100 KB body limit.
-- Upload hardening: Multer temp-file + magic-byte signature check (first 12 bytes) before GridFS streaming; temp files cleaned in `finally`.
-- Authorization: cart and rental queries always scoped to `req.user._id`; fees and stock computed server-side only.
-- Headers: Helmet, restricted CORS, rate limiting on auth endpoints.
+- Passwords hashed with bcrypt (cost 12), hash never included in API responses
+- CSRF with double-submit cookies, checked using `crypto.timingSafeEqual`
+- NoSQL injection sanitization on all inputs, MongoDB regex characters escaped
+- Cover uploads validated by reading magic bytes (first 12 bytes), not trusting the file extension
+- Cart and rental queries always filtered by the logged-in user's ID
+- Helmet headers, CORS restricted to `CLIENT_ORIGIN`, rate limiting on login/register
 
-## Technical Decisions
+## Some design decisions
 
-- **Integer currency** — fees stored in minor units (15000 = LKR 150.00) to avoid floating-point rounding.
-- **`$elemMatch` filtering** — ensures format and availability match the same embedded inventory entry.
-- **Conditional atomic stock updates** — `findOneAndUpdate` with `$elemMatch` + `$inc` inside a transaction prevents overselling and rolls back on failure.
-- **Idempotent checkout** — compound unique index `{ user, idempotencyKey }` on `RentalOrder` prevents duplicate orders on retries.
-- **Post-commit email** — sent after `session.withTransaction()` so SMTP failures never roll back a confirmed rental.
+- Fees stored as integers in minor units (15000 = LKR 150.00) to avoid floating-point issues
+- `$elemMatch` for filtering so that format and stock availability match on the same inventory entry
+- Stock decrements use `findOneAndUpdate` with `$elemMatch` + `$inc` inside a transaction, so concurrent checkouts can't oversell
+- Idempotency key with a unique index prevents duplicate orders if someone double-clicks checkout
+- Emails sent after the transaction commits, so a failed email doesn't roll back a valid order
 
-## Known Limitations
+## Limitations
 
-- No admin UI. Admin endpoints (`/api/admin/books`) require setting a user's `role` to `"admin"` directly in MongoDB.
-- Mock checkout only — no real payment processing or book-return workflow.
-- Checkout requires a MongoDB replica set; standalone `mongod` without `--replSet` will reject transactions.
+- No admin dashboard. To use the admin endpoints, set a user's role to `"admin"` directly in MongoDB.
+- Mock checkout only. No real payments or book return flow.
+- Needs a MongoDB replica set for checkout. A standalone `mongod` won't work for transactions.
 
-## Book Cover Images
+## Cover images
 
-The 24 cover images in `server/src/scripts/demo-covers/` are original geometric placeholder graphics generated programmatically by `server/src/scripts/generateDemoCovers.js`. They are not publisher cover artwork and contain no copyrighted material. To use real cover art, upload replacements through the admin cover endpoint (`POST /api/admin/books/:id/cover`).
+The 24 covers in `server/src/scripts/demo-covers/` are generated placeholder graphics (geometric shapes and colors) created by `generateDemoCovers.js`. They don't use any copyrighted artwork. You can upload real covers through the admin endpoint if needed.
